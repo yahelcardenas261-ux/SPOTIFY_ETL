@@ -1,21 +1,16 @@
-# Spotify ETL pipeline
+# Spotify Playlist ETL Pipeline 🎵
 
-## API
+Este es un proyecto personal que implementa un pipeline **ETL (Extract, Transform, Load)** para automatizar la extracción de datos de la API de Spotify, procesarlos con Python y prepararlos para análisis.
 
-Use la spotify web api porque devuelve datos JSON sobre canciones, artistas y albumes. Aparte de esto me servira en un proyecto furuto más complejo que usara esta misma API.
+## 🛠️ Arquitectura del Pipeline
+El proyecto está modularizado siguiendo las mejores prácticas de ingeniería de datos:
 
-## Transformaciones
+* **Extract:** Consumo de la API de Spotify Web (Spotipy) para obtener metadatos de canciones y playlists.
+* **Transform:** Limpieza de datos, manejo de tipos y normalización de timestamps usando Pandas.
+* **Load:** Carga de los datos transformados (puedes mencionar si lo mandas a un CSV, JSON o una DB).
 
-1. name: todo a minusculas y sin espacios extra.
-2. duration: convierto la duracion de ms a minutos.
-3. release date: muestra solo el año en el que salió.
-4. popularity: muestra si es popular, medianamente popular o si no lo es.
-5. por ultimo añadi un poco de metadata.
-
-## Cómo correr
-
-pip install requests pymongo python-dotenv
-
-## configura tu .env cons las credenciales de spoti
-
-usa mpython main.py
+## 🚀 Tecnologías
+* **Python 3.14**
+* **Pandas** (Data Wrangling)
+* **Spotify API** (OAuth2 Authentication)
+* **Python-dotenv** (Gestión segura de variables de entorno)
