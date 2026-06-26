@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎵 Mis Canciones Anime/Japonesas — Spotify ETL</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:       #0d0d14;
+      --surface:  #161622;
+      --card:     #1e1e2e;
+      --border:   #2a2a3d;
+      --accent:   #1db954;
+      --accent2:  #1ed760;
+      --purple:   #a855f7;
+      --blue:     #3b82f6;
+      --pink:     #ec4899;
+      --yellow:   #f59e0b;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --hover-row:#252538;
+      --header-bg:#13131f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── TOP HEADER ── */
+    .top-header {
+      background: linear-gradient(135deg, #0d1117 0%, #1a0a2e 50%, #0a1628 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 40px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+    }
+
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .logo-icon {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, var(--accent), #168f3d);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 8px 24px rgba(29,185,84,0.35);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #fff 0%, #a0c4ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+    }
+
+    h1 span {
+      display: block;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+      -webkit-text-fill-color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* ── STATS PILLS ── */
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .stat-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .stat-pill.green .dot  { background: var(--accent); }
+    .stat-pill.purple .dot { background: var(--purple); }
+    .stat-pill.blue .dot   { background: var(--blue); }
+    .stat-pill.pink .dot   { background: var(--pink); }
+
+    /* ── CONTROLS BAR ── */
+    .controls {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 18px 40px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 480px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #searchInput {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px 10px 42px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    #searchInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29,185,84,.15);
+    }
+
+    #searchInput::placeholder { color: var(--muted); }
+
+    .filter-select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+
+    .filter-select:focus { border-color: var(--accent); }
+
+    .result-count {
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .result-count strong {
+      color: var(--accent2);
+      font-weight: 600;
+    }
+
+    /* ── TABLE WRAPPER ── */
+    .table-wrap {
+      max-width: 1600px;
+      margin: 0 auto 40px;
+      padding: 0 40px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13.5px;
+    }
+
+    /* ── THEAD ── */
+    thead th {
+      background: var(--header-bg);
+      border-top: 1px solid var(--border);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      position: sticky;
+      top: 117px;   /* below the sticky top-header */
+      transition: color .15s;
+    }
+
+    thead th:hover { color: var(--text); }
+
+    thead th .sort-arrow {
+      display: inline-block;
+      margin-left: 4px;
+      opacity: .35;
+      font-style: normal;
+      font-size: 10px;
+    }
+
+    thead th.sorted-asc .sort-arrow,
+    thead th.sorted-desc .sort-arrow { opacity: 1; color: var(--accent); }
+
+    thead th:first-child  { border-radius: 10px 0 0 0; padding-left: 20px; }
+    thead th:last-child   { border-radius: 0 10px 0 0; }
+
+    /* ── TBODY ── */
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+
+    tbody tr:hover { background: var(--hover-row); }
+
+    tbody td {
+      padding: 12px 14px;
+      vertical-align: middle;
+      max-width: 260px;
+    }
+
+    /* row number */
+    .row-num {
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      min-width: 34px;
+      padding-left: 20px !important;
+    }
+
+    /* track cell */
+    .track-cell { font-weight: 500; }
+    .track-cell a {
+      color: var(--text);
+      text-decoration: none;
+      transition: color .15s;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .track-cell a:hover { color: var(--accent2); }
+
+    /* artist */
+    .artist-cell {
+      color: #b0b8cc;
+      font-size: 13px;
+    }
+
+    /* album */
+    .album-cell {
+      color: var(--muted);
+      font-size: 12px;
+      max-width: 200px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* date */
+    .date-cell {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* duration */
+    .dur-cell {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* classification badges */
+    .badge-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .badge-jp  { background: rgba(168,85,247,.18); color: #c084fc; border: 1px solid rgba(168,85,247,.3); }
+    .badge-anime { background: rgba(236,72,153,.18); color: #f472b6; border: 1px solid rgba(236,72,153,.3); }
+    .badge-cover { background: rgba(245,158,11,.18); color: #fbbf24; border: 1px solid rgba(245,158,11,.3); }
+    .badge-char  { background: rgba(29,185,84,.18);  color: #4ade80; border: 1px solid rgba(29,185,84,.3); }
+    .badge-genre { background: rgba(59,130,246,.18); color: #60a5fa; border: 1px solid rgba(59,130,246,.3); }
+    .badge-artist { background: rgba(251,191,36,.18); color: #fde68a; border: 1px solid rgba(251,191,36,.3); }
+    .badge-kw    { background: rgba(245,101,101,.18); color: #fca5a5; border: 1px solid rgba(245,101,101,.3); }
+
+    /* bool icons */
+    .bool-true  { color: var(--accent2); font-size: 16px; }
+    .bool-false { color: var(--border);  font-size: 16px; }
+
+    /* genres text */
+    .genre-cell {
+      font-size: 11px;
+      color: #7c88a0;
+      max-width: 160px;
+    }
+
+    /* empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 15px; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    @media (max-width: 768px) {
+      .top-header { padding: 18px 20px; }
+      .controls   { padding: 14px 20px; }
+      .table-wrap { padding: 0 20px; }
+      thead th { top: 110px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ───────────── TOP HEADER ───────────── -->
+<header class="top-header">
+  <div class="header-inner">
+    <div class="logo-area">
+      <div class="logo-icon">🎌</div>
+      <h1>
+        Canciones Anime & Japonesas
+        <span>Extraído de Spotify · Filtrado por Spotify ETL</span>
+      </h1>
+    </div>
+    <div class="stats" id="statsBar">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</header>
+
+<!-- ───────────── CONTROLS ───────────── -->
+<div class="controls">
+  <div class="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input type="text" id="searchInput" placeholder="Buscar canción, artista, álbum…"/>
+  </div>
+
+  <select class="filter-select" id="filterReason">
+    <option value="">Todos los tipos</option>
+    <option value="japanese_characters">🔤 Caracteres japoneses</option>
+    <option value="known_japanese_artist">⭐ Artista japonés conocido</option>
+    <option value="anime_title_keyword">🎌 Keyword de anime</option>
+    <option value="western_cover">🌐 Cover occidental</option>
+    <option value="japanese_genre">🎵 Género japonés</option>
+  </select>
+
+  <select class="filter-select" id="filterAnime">
+    <option value="">Todos</option>
+    <option value="anime">🎌 Solo anime</option>
+    <option value="japanese">🇯🇵 Solo japonés</option>
+    <option value="cover">📀 Covers</option>
+  </select>
+
+  <div class="result-count" id="resultCount"></div>
+</div>
+
+<!-- ───────────── TABLE ───────────── -->
+<div class="table-wrap">
+  <table id="mainTable">
+    <thead>
+      <tr>
+        <th class="row-num" data-col="idx">#<i class="sort-arrow">↕</i></th>
+        <th data-col="track_name">Canción<i class="sort-arrow">↕</i></th>
+        <th data-col="artist_name">Artista<i class="sort-arrow">↕</i></th>
+        <th data-col="album_name">Álbum<i class="sort-arrow">↕</i></th>
+        <th data-col="album_release_date">Año<i class="sort-arrow">↕</i></th>
+        <th data-col="added_at">Agregada<i class="sort-arrow">↕</i></th>
+        <th data-col="duration" style="text-align:right">Duración<i class="sort-arrow">↕</i></th>
+        <th data-col="classification_reason">Clasificación<i class="sort-arrow">↕</i></th>
+        <th data-col="is_japanese" style="text-align:center">🇯🇵<i class="sort-arrow">↕</i></th>
+        <th data-col="is_anime_related" style="text-align:center">🎌<i class="sort-arrow">↕</i></th>
+        <th data-col="is_cover" style="text-align:center">📀<i class="sort-arrow">↕</i></th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+    </tbody>
+  </table>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <div class="emoji">🔍</div>
+    <p>No se encontraron canciones con esos filtros.</p>
+  </div>
+</div>
+
+<footer>
+  Generado por <strong>Spotify ETL</strong> ·
+  <a href="liked_songs_anime.csv" download>⬇ Descargar CSV</a>
+</footer>
+
+<script>
+// ── EMBEDDED DATA ──────────────────────────────────────────────────────────
+const RAW_DATA = [{"track_name": "Main Theme (MAKEINE: Too Many Losing Heroines!)", "artist_name": "frog coat records", "album_name": "Main Theme (MAKEINE: Too Many Losing Heroines!)", "album_release_date": "2024-08-08", "added_at": "2026-06-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "1:22", "track_id": "2uzRmosgDejiU3bHszNn8m"}, {"track_name": "グッドバイ", "artist_name": "toe", "album_name": "New Sentimentality - EP", "album_release_date": "2006", "added_at": "2026-05-12", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "7:34", "track_id": "0x7Tuf2Y9oKJJiD9iy1mka"}, {"track_name": "カチート", "artist_name": "Lisa Ono", "album_name": "Romance Latino vol.3 -Cuba Caliente Y Su Ritmo Sabroso-", "album_release_date": "2005-08-19", "added_at": "2026-01-26", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "3:00", "track_id": "6r8OUaz3SRW6fgvHLxX6n3"}, {"track_name": "Kagefumi", "artist_name": "百景", "album_name": "Standing Still In A Moving Scene", "album_release_date": "2006-06-07", "added_at": "2026-01-15", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:54", "track_id": "4VgGQi9FZMrNG4MuiONldI"}, {"track_name": "楽園", "artist_name": "indigo la End", "album_name": "渚にて", "album_release_date": "2012-09-05", "added_at": "2025-09-09", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:52", "track_id": "5HLDSbkgaCFn5RIdlaVV42"}, {"track_name": "大展鴻圖(Blueprint Supreme)", "artist_name": "攬佬SKAI ISYOURGOD", "album_name": "八方來財(Stacks from All Sides)", "album_release_date": "2024-08-20", "added_at": "2025-06-19", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:32", "track_id": "0hEWvzkgbI301JZj947gFz"}, {"track_name": "Hachikō", "artist_name": "Fujii Kaze", "album_name": "Hachikō", "album_release_date": "2025-06-13", "added_at": "2025-06-17", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "4:30", "track_id": "4WhHNXBgRglnkjy7TMzgdh"}, {"track_name": "odoriko", "artist_name": "Vaundy", "album_name": "odoriko", "album_release_date": "2021-11-17", "added_at": "2025-06-15", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "3:50", "track_id": "1uK4zAdMcBRyinAOArUA5X"}, {"track_name": "トラボルタカスタム - From THE FIRST TAKE", "artist_name": "梅田サイファー", "album_name": "トラボルタカスタム - From THE FIRST TAKE", "album_release_date": "2021-10-13", "added_at": "2025-04-07", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:52", "track_id": "0oqpKwNSfXhgnRfCPxay5Y"}, {"track_name": "ウルサイレン", "artist_name": "梅田サイファー", "album_name": "ウルサイレン", "album_release_date": "2025-04-04", "added_at": "2025-04-06", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:08", "track_id": "3dc5cRVGlxugq50mdfUlvw"}, {"track_name": "野菜もどうぞ", "artist_name": "MONO NO AWARE", "album_name": "ザ・ビュッフェ", "album_release_date": "2024-06-05", "added_at": "2025-03-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:21", "track_id": "3fEtrd44TkUOZ0aExjiBt7"}, {"track_name": "かむかもしかもにどもかも！", "artist_name": "MONO NO AWARE", "album_name": "かけがえのないもの", "album_release_date": "2019-10-16", "added_at": "2025-03-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "2:16", "track_id": "0q5GR47BjKU6Ee4n2i7bpK"}, {"track_name": "弾-DAN-", "artist_name": "Shinobu Kawashima", "album_name": "ファンタスティック七変化", "album_release_date": "2016-10-19", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "0:41", "track_id": "6PmdE9jNKCVELbdX4yqkRo"}, {"track_name": "天泣", "artist_name": "時瀬高等学校箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "7:58", "track_id": "3bIDChBaVZvtnU7cOW6k22"}, {"track_name": "堅香子", "artist_name": "珀音高等学校箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:41", "track_id": "2fJY14AnQHPu8BmN9I7oap"}, {"track_name": "さらし風手事", "artist_name": "永大附属高等学校箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "5:32", "track_id": "0PV4ckmgX0KBXnBa1mheTe"}, {"track_name": "百花譜", "artist_name": "明陵高等学校箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:42", "track_id": "2TX0e8tz9DmiGZjWrs5uaR"}, {"track_name": "二つの個性", "artist_name": "姫坂女学院箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:23", "track_id": "1GeVL6XiuyBr2jpkPFovQK"}, {"track_name": "久遠", "artist_name": "時瀬高等学校箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:48", "track_id": "61G2dGxyGzDFfikvy6dNyp"}, {"track_name": "セピアの風に", "artist_name": "鳳月さとわ", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:27", "track_id": "4TFUhiDL6Aw6xGwaZuryLZ"}, {"track_name": "虚龍譚～独奏十三絃箏と箏三重奏のための～", "artist_name": "時瀬高等学校箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "8:06", "track_id": "7EfCq5paUG5zcwKeNBYWak"}, {"track_name": "さくらさくら～十三絃三重奏のための～", "artist_name": "凰かずさ", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "2:35", "track_id": "5X9gIWjwqaITJfIWrzKIN5"}, {"track_name": "六段の調", "artist_name": "鳳月さとわ", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "8:05", "track_id": "0KF0NUp9MeN5I5cgoijXbL"}, {"track_name": "六段の調 (初段のみ)", "artist_name": "倉田武蔵", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "1:58", "track_id": "0tdExpFXtUZHPghL6xXkzq"}, {"track_name": "龍星群", "artist_name": "時瀬高等学校箏曲部", "album_name": "この音とまれ!～時瀬高等学校箏曲部～", "album_release_date": "2017-03-08", "added_at": "2025-02-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:40", "track_id": "4HQhProsmYtN3h720d6idf"}, {"track_name": "愛を伝えたいだとか", "artist_name": "Aimyon", "album_name": "青春のエキサイトメント", "album_release_date": "2017-09-12", "added_at": "2025-02-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:55", "track_id": "0N8Xztr4pBHJ7V0moJWhbO"}, {"track_name": "風神", "artist_name": "Vaundy", "album_name": "風神", "album_release_date": "2024-10-12", "added_at": "2025-01-23", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "3:55", "track_id": "00GDUNeJd97qjKp2yrx0OC"}, {"track_name": "今生缘", "artist_name": "三哥", "album_name": "今生缘", "album_release_date": "2024-04-19", "added_at": "2025-01-22", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:25", "track_id": "2fhFOBmErnYwrUcKFE8N10"}, {"track_name": "Like You Do", "artist_name": "Joji", "album_name": "Nectar", "album_release_date": "2020-09-24", "added_at": "2024-12-19", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "4:00", "track_id": "4vgU9MGJwhgBEtlO8mMN49"}, {"track_name": "オトノケ - Otonoke", "artist_name": "Creepy Nuts", "album_name": "オトノケ - Otonoke", "album_release_date": "2024-10-04", "added_at": "2024-10-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "3:05", "track_id": "6KYOlIwDHbrbeBbJEtQ0Fj"}, {"track_name": "ミッドナイト・ランデブー", "artist_name": "CASIOPEA", "album_name": "CASIOPEA", "album_release_date": "1979", "added_at": "2024-08-30", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "5:23", "track_id": "56prPhOQ8YcVNLK9UXn7Py"}, {"track_name": "ブリーズ", "artist_name": "稲垣次郎とソウル・メディア", "album_name": "ファンキー・スタッフ", "album_release_date": "1975-01-25", "added_at": "2024-07-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:37", "track_id": "2llFlNkPX4hW1M3HLdEMBm"}, {"track_name": "Die For You", "artist_name": "Joji", "album_name": "SMITHEREENS", "album_release_date": "2022-11-04", "added_at": "2024-06-29", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "3:31", "track_id": "26hOm7dTtBi0TdpDGl141t"}, {"track_name": "晴る", "artist_name": "ヨルシカ", "album_name": "晴る", "album_release_date": "2024-01-05", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:30", "track_id": "5eY7692tmgHB9dbmq6wa2M"}, {"track_name": "The End of One Journey", "artist_name": "Evan Call", "album_name": "TVアニメ『葬送のフリーレン』Original Soundtrack〜Pre-release〜", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist, anime_title_keyword", "duration": "1:43", "track_id": "142gj9xTrRX8YQ55Jha4rT"}, {"track_name": "A Well-Earned Celebration", "artist_name": "Evan Call", "album_name": "TVアニメ『葬送のフリーレン』Original Soundtrack〜Pre-release〜", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist, anime_title_keyword", "duration": "2:15", "track_id": "2J5kjWpOvoojHcghpErQOf"}, {"track_name": "One Last Adventure", "artist_name": "Evan Call", "album_name": "TVアニメ『葬送のフリーレン』Original Soundtrack〜Pre-release〜", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist, anime_title_keyword", "duration": "2:28", "track_id": "6ICxX5qwSprZz0e5M1oeaY"}, {"track_name": "Departures", "artist_name": "Evan Call", "album_name": "Frieren: Beyond Journey's End - Original Series Soundtrack EP", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "2:02", "track_id": "0ELm5TYoEC3CIBkkO7zvUk"}, {"track_name": "Time Flows Ever Onward", "artist_name": "Evan Call", "album_name": "Frieren: Beyond Journey's End - Original Series Soundtrack EP", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "2:20", "track_id": "3HBaCz1gBfnDZMxwEZGPvz"}, {"track_name": "Grassy Turtles and Seed Rats", "artist_name": "Evan Call", "album_name": "Frieren: Beyond Journey's End - Original Series Soundtrack EP", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "1:50", "track_id": "75OJxRhYowdch1thjQv276"}, {"track_name": "Where the Blue-Moon Weed Grows", "artist_name": "Evan Call", "album_name": "Frieren: Beyond Journey's End - Original Series Soundtrack EP", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "3:02", "track_id": "2Rn9RCytBrRy2I6yJ8TMa3"}, {"track_name": "Fear Brought Me This Far", "artist_name": "Evan Call", "album_name": "Frieren: Beyond Journey's End - Original Series Soundtrack EP", "album_release_date": "2023-12-22", "added_at": "2024-05-27", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "2:19", "track_id": "3sNGWgSXq9HR6fOLKaDTD1"}, {"track_name": "リズと青い鳥 第三楽章「愛ゆえの決断」", "artist_name": "北宇治高校吹奏楽部", "album_name": "映画『リズと青い鳥』オリジナルサウンドトラック「girls,dance,staircase」", "album_release_date": "2018-04-25", "added_at": "2024-05-01", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:27", "track_id": "04XhdVM3q2qPusWPEmg95c"}, {"track_name": "三日月の舞 - 全国大会銅賞 Ver.", "artist_name": "北宇治高校吹奏楽部", "album_name": "TVアニメ『響け！ユーフォニアム2』オリジナルサウンドトラック「おんがくエンドレス」", "album_release_date": "2017-01-11", "added_at": "2024-05-01", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:52", "track_id": "6necR83r3rD81jCN9dZOyF"}, {"track_name": "愛密集", "artist_name": "Yakkle", "album_name": "愛密集", "album_release_date": "2020-03-18", "added_at": "2024-03-18", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:24", "track_id": "1VLdR9j5zUYDpmY7Bdl3YD"}, {"track_name": "独り言", "artist_name": "Asagaya Romantics", "album_name": "大人幻想", "album_release_date": "2022-01-19", "added_at": "2023-11-30", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:29", "track_id": "3bQU7W0zlDSYkVMdWo9Dls"}, {"track_name": "夢の島", "artist_name": "SaToA", "album_name": "スリーショット", "album_release_date": "2018-04-11", "added_at": "2023-11-30", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "1:18", "track_id": "4oFfNqaXy1TC0I63EKZPiM"}, {"track_name": "共に崩れる", "artist_name": "Mid-Air Thief", "album_name": "Crumbling", "album_release_date": "2018-12-04", "added_at": "2023-05-09", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "9:38", "track_id": "3RgRE5NAeSs72d0k4WTgZO"}, {"track_name": "ほんをよむ", "artist_name": "百景", "album_name": "おくりもの", "album_release_date": "2009-04-29", "added_at": "2022-12-23", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:47", "track_id": "5ymyfnX8QMt5MAaMhZROb3"}, {"track_name": "Komm,susser Tod / 甘き死よ、来たれ", "artist_name": "All That Jazz", "album_name": "EVER JAZZ", "album_release_date": "2012-10-03", "added_at": "2022-09-06", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:42", "track_id": "4us0visceFOuHn4Pa3f19s"}, {"track_name": "踊り子", "artist_name": "Vaundy", "album_name": "踊り子", "album_release_date": "2021-11-17", "added_at": "2022-08-07", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "3:50", "track_id": "4xk70Qur2QeRmWIzWPC63V"}, {"track_name": "Bygone Days", "artist_name": "Joe Hisaishi", "album_name": "Porco Rosso Soundtrack", "album_release_date": "1992", "added_at": "2022-07-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "2:16", "track_id": "6hoGuPbmWRl5uw6DD1Nbbq"}, {"track_name": "terminal terminal", "artist_name": "物語シリーズ", "album_name": "Owarimonogatari Gekihanongakushu (Original Soundtrack)", "album_release_date": "2018-11-02", "added_at": "2022-03-24", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, anime_title_keyword", "duration": "4:28", "track_id": "4QyIqJkLit0Oj4WFOE8DoE"}, {"track_name": "輔翼", "artist_name": "物語シリーズ", "album_name": "Bakemonogatari Gekihanongakushu (Original Soundtrack)", "album_release_date": "2018-11-02", "added_at": "2022-03-24", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, anime_title_keyword", "duration": "1:51", "track_id": "5pgPbzDWhQCVcuKE1g4085"}, {"track_name": "etoile et toi", "artist_name": "物語シリーズ", "album_name": "Kizumonogatari Gekihanongakushu (Original Soundtrack)", "album_release_date": "2018-11-02", "added_at": "2022-03-24", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, anime_title_keyword", "duration": "5:53", "track_id": "7HpPrrYlxfEuAoLj04W2i3"}, {"track_name": "素敵滅法", "artist_name": "物語シリーズ", "album_name": "Bakemonogatari Gekihanongakushu (Original Soundtrack)", "album_release_date": "2018-11-02", "added_at": "2022-03-24", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, anime_title_keyword", "duration": "2:37", "track_id": "5ASxwnS9Y1EwxBsA9qmOV8"}, {"track_name": "slumber", "artist_name": "Eve", "album_name": "おとぎ", "album_release_date": "2019-02-06", "added_at": "2022-02-05", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "1:49", "track_id": "1ttwkI83nPQIH7dnRD7sMP"}, {"track_name": "恋ノ行方", "artist_name": "あかせあかり", "album_name": "恋ノ行方", "album_release_date": "2022-01-09", "added_at": "2022-01-24", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:37", "track_id": "1ognDP1UWqfcPaOvlzTCXx"}, {"track_name": "Wither", "artist_name": "たかやん", "album_name": "Wither", "album_release_date": "2020-04-25", "added_at": "2022-01-18", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "2:07", "track_id": "51i1OUSmicIa8vMcuU7HJT"}, {"track_name": "いきのこり●ぼくら", "artist_name": "Ichiko Aoba", "album_name": "０", "album_release_date": "2013-10-23", "added_at": "2022-01-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:46", "track_id": "6ad7bQ48TlqAgebCExUJVe"}, {"track_name": "Voice of no Return - Guitar", "artist_name": "岡部啓一", "album_name": "NieR:Automata Original Soundtrack", "album_release_date": "2010", "added_at": "2022-01-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, anime_title_keyword", "duration": "3:51", "track_id": "5U3OfoTipyQ3DF3JFcK3QF"}, {"track_name": "ハロ／ハワユ", "artist_name": "Kano", "album_name": "rye", "album_release_date": "2018-12-19", "added_at": "2022-01-01", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:58", "track_id": "3RtQYIP2b5J6eZU1pncuDs"}, {"track_name": "イザベラの唄", "artist_name": "小畑貴裕", "album_name": "約束のネバーランド Season1 Original Soundtrack", "album_release_date": "2019-12-21", "added_at": "2021-10-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, anime_title_keyword", "duration": "2:29", "track_id": "6qzTbAFDX82BxJIBbdKPH8"}, {"track_name": "亲爱的姑娘你为何要离开 - 动画《刺客伍六七》插曲", "artist_name": "张赫宣", "album_name": "亲爱的姑娘你为何要离开 (动画《刺客伍六七》插曲)", "album_release_date": "2018-05-02", "added_at": "2021-10-21", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:46", "track_id": "6oHhbl4ZI63oNhRmIAs7lU"}, {"track_name": "Pyramid", "artist_name": "Uchu Conbini", "album_name": "染まる音を確認したら", "album_release_date": "2013-10-30", "added_at": "2021-08-09", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "5:04", "track_id": "1mv48X9a1vrlRX6WDYwpA3"}, {"track_name": "掌で踊る", "artist_name": "Sokoninaru", "album_name": "掌で踊る", "album_release_date": "2018-03-16", "added_at": "2021-08-09", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:14", "track_id": "1C7NuFRzdDdbxw6s1upHVo"}, {"track_name": "学校を休んだ日のこと", "artist_name": "Kikuo", "album_name": "きくおミク６", "album_release_date": "2019-11-06", "added_at": "2021-07-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:03", "track_id": "2FYBm70d9vwOaaOKicu7SE"}, {"track_name": "La ballade", "artist_name": "シベール (Vo. Maika Loubte)", "album_name": "TVアニメ「キャロル＆チューズデイ」VOCAL COLLECTION Vol.1", "album_release_date": "2019-07-31", "added_at": "2021-07-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:41", "track_id": "6aILZAucHmi2fqy5alciih"}, {"track_name": "ふゆびより - TVSize", "artist_name": "佐々木恵梨", "album_name": "SHINY DAYS/ふゆびより", "album_release_date": "2018-01-24", "added_at": "2021-07-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "1:32", "track_id": "5BaS3nIqoWNrCUlh6OoQ30"}, {"track_name": "就寝御礼", "artist_name": "PSYQUI", "album_name": "STYLEY! vol.2", "album_release_date": "2018-10-28", "added_at": "2021-07-10", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:28", "track_id": "4qalTfgOn1uj22GqC1jQXz"}, {"track_name": "本音", "artist_name": "Mega Shinnosuke", "album_name": "本音", "album_release_date": "2019-05-31", "added_at": "2021-07-06", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "6:40", "track_id": "4ypAQCWYKjLP0RgriQVE6L"}, {"track_name": "スターマーカー", "artist_name": "KANA-BOON", "album_name": "スターマーカー", "album_release_date": "2020-02-01", "added_at": "2021-07-03", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "3:33", "track_id": "0pQm5AbAaVy9XrOLf7rgSF"}, {"track_name": "早い話", "artist_name": "Verandah", "album_name": "ANY LUCK TO YOU", "album_release_date": "2017-01-15", "added_at": "2021-07-03", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:50", "track_id": "59VqqJdqGIP1h14I797eO0"}, {"track_name": "嵐のあとで", "artist_name": "Galileo Galilei", "album_name": "Sea and The Darkness", "album_release_date": "2016-01-27", "added_at": "2021-05-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "5:08", "track_id": "3WIUjjxMLrwKhBNsnMeJip"}, {"track_name": "Cinnamon", "artist_name": "Tatsuya Kitani", "album_name": "Cinnamon", "album_release_date": "2021-01-27", "added_at": "2021-05-21", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "4:05", "track_id": "2XTSTrhytdabkhVUoTZXJr"}, {"track_name": "雪の降る街で、あなたを待っている。", "artist_name": "Snail's House", "album_name": "Snö", "album_release_date": "2018-03-23", "added_at": "2021-05-17", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:15", "track_id": "0Xcz0Q6uMq66GnXv7630Sm"}, {"track_name": "グッドバイ", "artist_name": "toe", "album_name": "New Sentimentality - EP", "album_release_date": "2006", "added_at": "2021-05-05", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "7:34", "track_id": "1VndqjwBI0bQMhFVU1vYU9"}, {"track_name": "パラノイドパレード", "artist_name": "Kinokoteikoku", "album_name": "ロンググッドバイ", "album_release_date": "2013-12-04", "added_at": "2021-05-05", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "5:13", "track_id": "61e3DNqX7Xyl6g9o8LZI22"}, {"track_name": "Moldy feat. ハシシ (電波少女)", "artist_name": "4s4ki", "album_name": "Moldy", "album_release_date": "2018-08-01", "added_at": "2021-04-23", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:48", "track_id": "5F7Yy60WpxG9fc8Q8PkOJQ"}, {"track_name": "僕の戦争", "artist_name": "Shinsei Kamattechan", "album_name": "僕の戦争", "album_release_date": "2021-02-22", "added_at": "2021-04-17", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:40", "track_id": "1UDw29EsOh3Rx1e5fYsbaG"}, {"track_name": "同級生", "artist_name": "Kotaro Oshio", "album_name": "KTR x GTR", "album_release_date": "2016-11-09", "added_at": "2021-04-08", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:58", "track_id": "3IMqxTvV8r03H41wzNqHoA"}, {"track_name": "みっちりねこマーチ", "artist_name": "みっちりねこマーチングバンド", "album_name": "みっちりねこマーチ", "album_release_date": "2013-04-27", "added_at": "2021-04-04", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:12", "track_id": "1qZMyyaTyyJUjnfqtnmDdR"}, {"track_name": "Sunrise ~ The Breakfast Song (Vocals by Aoi Teshima)", "artist_name": "Satoshi Takebe", "album_name": "From Up On Poppy Hill Soundtrack", "album_release_date": "2011-07-13", "added_at": "2021-03-26", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "3:04", "track_id": "3TrGBdNhvXVjWCQgfrtWuc"}, {"track_name": "哀しい予感 / リリウム", "artist_name": "haruka nakamura", "album_name": "アイル", "album_release_date": "2018-03-21", "added_at": "2021-03-26", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:05", "track_id": "4wHitaztudi6P05MUvFfpE"}, {"track_name": "イザベラの唄 (Mandolin Version)", "artist_name": "小畑貴裕", "album_name": "約束のネバーランド Season1 Original Soundtrack", "album_release_date": "2019-12-21", "added_at": "2021-03-26", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "japanese_characters, anime_title_keyword", "duration": "2:29", "track_id": "6R24kPF92YaMvsK6K2Cpyv"}, {"track_name": "楽園", "artist_name": "indigo la End", "album_name": "渚にて", "album_release_date": "2012-09-05", "added_at": "2021-03-15", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:52", "track_id": "2w6IQ43QxY8Q9f4LpHGLPZ"}, {"track_name": "NIGHT RUNNING", "artist_name": "Shin Sakiura", "album_name": "アニメ『BNA ビー・エヌ・エー』Complete album", "album_release_date": "2020-06-24", "added_at": "2021-03-11", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:53", "track_id": "54BW4qpq5ms4bnzBgiWVOo"}, {"track_name": "世界から音が消えた日", "artist_name": "KureiYuki's", "album_name": "世界から音が消えた日", "album_release_date": "2020-05-18", "added_at": "2021-03-01", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:56", "track_id": "0aTvjuVyV13BKnI5gqudnC"}, {"track_name": "Guts' Theme (From Berserk)", "artist_name": "Captain Isekai", "album_name": "Weeb Soul (Anime Lofi Collection)", "album_release_date": "2020-06-30", "added_at": "2021-03-01", "popularity": 0, "artist_genres": "", "is_japanese": false, "is_anime_related": true, "is_cover": true, "classification_reason": "western_cover (anime_title_keyword)", "duration": "5:40", "track_id": "77cWls09p73dIf4BgZJ5dU"}, {"track_name": "丸の内サディスティック", "artist_name": "UNCHAIN", "album_name": "Love & Groove Delivery", "album_release_date": "2013-03-27", "added_at": "2021-02-02", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:03", "track_id": "5ZZbg1wID5TK0ffKS6GrhB"}, {"track_name": "風になる", "artist_name": "Tsuji Ayano", "album_name": "恋恋風歌", "album_release_date": "2003-05-21", "added_at": "2021-02-02", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:36", "track_id": "1BMYkyKXS6UfnJteWN7nSD"}, {"track_name": "ブルーバード", "artist_name": "Ikimonogakari", "album_name": "Chou Ikimonobakari Tennen Kinen Members Best Selection", "album_release_date": "2006", "added_at": "2021-01-19", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:35", "track_id": "2XpV9sHBexcNrz0Gyf3l18"}, {"track_name": "街のドルフィン", "artist_name": "Kingo Hamada", "album_name": "midnight cruisin'", "album_release_date": "1982-10-21", "added_at": "2021-01-19", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:52", "track_id": "5w6EvyvomUSWsF430iixmc"}, {"track_name": "悲しい気持ち", "artist_name": "Shigeru Kishida", "album_name": "リラックマとカオルさん オリジナル・サウンドトラック (NETFLIXオリジナルシリーズ)", "album_release_date": "2019-04-10", "added_at": "2021-01-19", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "2:22", "track_id": "7lwVefyeUDaEqcKOOvx7XP"}, {"track_name": "青い栞", "artist_name": "Galileo Galilei", "album_name": "PORTAL", "album_release_date": "2012-01-25", "added_at": "2021-01-14", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "5:37", "track_id": "3fCO1n6l7yekcNRDRkoJJ4"}, {"track_name": "Bakamitai - Taxi Driver Edition", "artist_name": "桐生一馬(黒田崇矢)", "album_name": "Kazuma Kiryu Karaoke hit song collection(Ryu ga gotoku7 hikari to yami no yukue)", "album_release_date": "2020-01-16", "added_at": "2021-01-07", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:51", "track_id": "4xXu9UO2qdBotUOfqru2UC"}, {"track_name": "etoile et toi [edition le bleu]", "artist_name": "物語シリーズ", "album_name": "歌物語2　-〈物語〉シリーズ主題歌集-", "album_release_date": "2015", "added_at": "2021-01-06", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "5:52", "track_id": "3O9xWnJFPdfBEdfhkWAOIF"}, {"track_name": "言って。", "artist_name": "ヨルシカ", "album_name": "夏草が邪魔をする", "album_release_date": "2017-06-28", "added_at": "2020-12-29", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:02", "track_id": "6z1TvLTR0oOsWSJfDrERmj"}, {"track_name": "secret base～君がくれたもの～", "artist_name": "carnivalxenon", "album_name": "SUPER BEST アニソン伝説 3", "album_release_date": "2017-02-08", "added_at": "2020-12-17", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:24", "track_id": "6z0QzJrLLpaSY1Xvcthbil"}, {"track_name": "Ending Song - The Promise of the World - Merry-Go-Round of Life", "artist_name": "Chieko Baisho", "album_name": "Howl's Moving Castle Soundtrack", "album_release_date": "2004-11-19", "added_at": "2020-12-05", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "6:50", "track_id": "5AVUsyKKPhYJItIVeEqw2E"}, {"track_name": "SLOW DANCING IN THE DARK", "artist_name": "Joji", "album_name": "BALLADS 1", "album_release_date": "2018-10-26", "added_at": "2020-12-03", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "3:29", "track_id": "0rKtyWc8bvkriBthvHKY8d"}, {"track_name": "Eternal masturbation", "artist_name": "たかやん", "album_name": "Numb", "album_release_date": "2019-07-27", "added_at": "2020-11-14", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "2:31", "track_id": "5kPZX1da3AtHXQugQ3bT4e"}, {"track_name": "PONPONPON", "artist_name": "Kyary Pamyu Pamyu", "album_name": "ぱみゅぱみゅレボリューション", "album_release_date": "2012-01-11", "added_at": "2020-10-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "4:02", "track_id": "1c6C2wg7PRbPBRRUaEvheC"}, {"track_name": "ないものねだり - Revenge THE FIRST TAKE", "artist_name": "KANA-BOON", "album_name": "ないものねだり - Revenge THE FIRST TAKE", "album_release_date": "2020-09-04", "added_at": "2020-10-22", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "4:16", "track_id": "43QSsuxazI8xms29SYCtxh"}, {"track_name": "worldstar money (interlude)", "artist_name": "Joji", "album_name": "In Tongues", "album_release_date": "2017-11-03", "added_at": "2020-10-19", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "2:06", "track_id": "435yU2MvEGfDdmbH0noWZ0"}, {"track_name": "Hello / How Are You", "artist_name": "ナノウ", "album_name": "Exit Tunes Presents Kamikyoku Wo Utattemita 3", "album_release_date": "2015-08-01", "added_at": "2020-09-13", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:50", "track_id": "0NXcvC3vstK3uuz3fRc38I"}, {"track_name": "DADDY ! DADDY ! DO !", "artist_name": "Masayuki Suzuki", "album_name": "All Time Rock 'n' Roll", "album_release_date": "2020-04-15", "added_at": "2020-09-09", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "4:14", "track_id": "7tdBXBfqfXSWpMaMA8QaES"}, {"track_name": "花に亡霊", "artist_name": "ヨルシカ", "album_name": "花に亡霊", "album_release_date": "2020-04-22", "added_at": "2020-08-08", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:00", "track_id": "53maoOKr6j04iqk6qjdvQN"}, {"track_name": "さくらのうた", "artist_name": "KANA-BOON", "album_name": "僕がCDを出したら", "album_release_date": "2013-04-24", "added_at": "2020-08-06", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "4:38", "track_id": "0IPBnmyK7xZRkgEd7NIihx"}, {"track_name": "ないものねだり", "artist_name": "KANA-BOON", "album_name": "僕がCDを出したら", "album_release_date": "2013-04-24", "added_at": "2020-08-06", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "4:22", "track_id": "1dsh4buvcBs2u7YtHy29c7"}, {"track_name": "スターマーカー", "artist_name": "KANA-BOON", "album_name": "Starmarker", "album_release_date": "2020-03-04", "added_at": "2020-08-06", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "3:33", "track_id": "4AullfDGRGGp4DHyQqIWdG"}, {"track_name": "lit(var)", "artist_name": "kensuke ushio", "album_name": "A Shape of Light \"A Silent Voice the Movie\" Original Soundtrack", "album_release_date": "2016-09-14", "added_at": "2020-07-17", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": true, "is_cover": false, "classification_reason": "known_japanese_artist, anime_title_keyword", "duration": "2:14", "track_id": "6bTCdqB1PN5J93hiiZvQzW"}, {"track_name": "虹の彼方に", "artist_name": "ReoNa", "album_name": "forget-me-not", "album_release_date": "2019-02-06", "added_at": "2020-07-17", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "4:53", "track_id": "64WsT14hhzXwbTEY1PntsU"}, {"track_name": "One Summer's Day", "artist_name": "Joe Hisaishi", "album_name": "メロディフォニー", "album_release_date": "2010-10-27", "added_at": "2020-06-26", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "4:03", "track_id": "24yI12lKyeNrN7yEAPVc8j"}, {"track_name": "バニラソルト", "artist_name": "Yui Horie", "album_name": "BEST ALBUM", "album_release_date": "2012-09-20", "added_at": "2020-06-11", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "5:00", "track_id": "32WtFLKVfIO86gn5R6mmPm"}, {"track_name": "My Hero Academia", "artist_name": "Yuki Hayashi", "album_name": "TVアニメ『僕のヒーローアカデミア』オリジナル・サウンドトラック", "album_release_date": "2016-07-13", "added_at": "2020-05-28", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:25", "track_id": "50o13VmOJiUj3WfU7XmEAn"}, {"track_name": "I I U", "artist_name": "RADWIMPS", "album_name": "ANTI ANTI GENERATION", "album_release_date": "2018-12-12", "added_at": "2020-05-18", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "3:02", "track_id": "37885jEmU15ucPMhMunyza"}, {"track_name": "パレード", "artist_name": "ヨルシカ", "album_name": "パレード", "album_release_date": "2019-04-10", "added_at": "2020-03-29", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "4:59", "track_id": "1mcXApk7PDpUTdJDKdqc4e"}, {"track_name": "Seven Deadly Sins", "artist_name": "MAN WITH A MISSION", "album_name": "The World's on Fire", "album_release_date": "2016-02-12", "added_at": "2018-10-02", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "known_japanese_artist", "duration": "3:27", "track_id": "5jCUbYzrTSVlNdhZgiguWF"}, {"track_name": "スパークル - original ver.", "artist_name": "RADWIMPS", "album_name": "人間開花", "album_release_date": "2016-11-23", "added_at": "2018-09-18", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "6:48", "track_id": "5rgqHDVFpPYafMvkfyCH5h"}, {"track_name": "ソラニン", "artist_name": "ASIAN KUNG-FU GENERATION", "album_name": "Magic Disc", "album_release_date": "2010-06-23", "added_at": "2018-09-17", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "4:32", "track_id": "0eTeB9EL0ly8uMFsrgOV1K"}, {"track_name": "ピースサイン - Peace Sign", "artist_name": "Kenshi Yonezu", "album_name": "Peace Sign - EP", "album_release_date": "2017-06-21", "added_at": "2018-09-08", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters, known_japanese_artist", "duration": "3:57", "track_id": "6QpWIlT6WqmwSYpR9Tjb13"}, {"track_name": "空に歌えば", "artist_name": "amazarashi", "album_name": "Sora Ni Utaeba - EP", "album_release_date": "2017-09-06", "added_at": "2018-09-08", "popularity": 0, "artist_genres": "", "is_japanese": true, "is_anime_related": false, "is_cover": false, "classification_reason": "japanese_characters", "duration": "3:38", "track_id": "2fYEK1nK8DraulsPJUhRER"}];
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let sortCol = 'added_at';
+let sortAsc  = false;
+let data     = RAW_DATA.map((r, i) => ({ ...r, idx: i + 1 }));
+
+// ── STATS ──────────────────────────────────────────────────────────────────
+function buildStats() {
+  const total    = data.length;
+  const japanese = data.filter(r => r.is_japanese).length;
+  const anime    = data.filter(r => r.is_anime_related).length;
+  const covers   = data.filter(r => r.is_cover).length;
+
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-pill green"><span class="dot"></span>${total} canciones</div>
+    <div class="stat-pill purple"><span class="dot"></span>${japanese} japonesas</div>
+    <div class="stat-pill pink"><span class="dot"></span>${anime} anime</div>
+    <div class="stat-pill blue"><span class="dot"></span>${covers} covers</div>
+  `;
+}
+
+// ── BADGE BUILDER ──────────────────────────────────────────────────────────
+function buildBadges(reason) {
+  if (!reason) return '';
+  const parts = reason.split(',').map(s => s.trim());
+  return parts.map(p => {
+    if (p.includes('japanese_characters'))    return `<span class="badge badge-char">🔤 Kanji</span>`;
+    if (p.includes('known_japanese_artist'))  return `<span class="badge badge-artist">⭐ Artista</span>`;
+    if (p.includes('anime_title_keyword'))    return `<span class="badge badge-kw">🎌 Keyword</span>`;
+    if (p.includes('western_cover'))          return `<span class="badge badge-cover">🌐 Cover</span>`;
+    if (p.includes('japanese_genre'))         return `<span class="badge badge-genre">🎵 Género</span>`;
+    if (p.includes('anime_genre'))            return `<span class="badge badge-anime">📺 Anime</span>`;
+    return `<span class="badge badge-jp">${p}</span>`;
+  }).join('');
+}
+
+// ── BOOL ICON ──────────────────────────────────────────────────────────────
+function boolIcon(val) {
+  return val
+    ? '<span class="bool-true" title="Sí">✓</span>'
+    : '<span class="bool-false" title="No">—</span>';
+}
+
+// ── YEAR FROM DATE ─────────────────────────────────────────────────────────
+function yearOf(d) {
+  if (!d || d === '-') return '-';
+  return d.substring(0, 4);
+}
+
+// ── SPOTIFY LINK ──────────────────────────────────────────────────────────
+function spotifyLink(id, name) {
+  if (!id) return `<span>${escHtml(name)}</span>`;
+  return `<a href="https://open.spotify.com/track/${id}" target="_blank" rel="noopener" title="Abrir en Spotify">${escHtml(name)}</a>`;
+}
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function render(rows) {
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    document.getElementById('resultCount').innerHTML =
+      `Mostrando <strong>0</strong> de ${data.length}`;
+    return;
+  }
+
+  empty.style.display = 'none';
+  document.getElementById('resultCount').innerHTML =
+    `Mostrando <strong>${rows.length}</strong> de ${data.length}`;
+
+  tbody.innerHTML = rows.map((r, visIdx) => `
+    <tr>
+      <td class="row-num">${visIdx + 1}</td>
+      <td class="track-cell">${spotifyLink(r.track_id, r.track_name)}</td>
+      <td class="artist-cell">${escHtml(r.artist_name)}</td>
+      <td><div class="album-cell" title="${escHtml(r.album_name)}">${escHtml(r.album_name)}</div></td>
+      <td class="date-cell">${yearOf(r.album_release_date)}</td>
+      <td class="date-cell">${escHtml(r.added_at)}</td>
+      <td class="dur-cell">${escHtml(r.duration)}</td>
+      <td><div class="badge-wrap">${buildBadges(r.classification_reason)}</div></td>
+      <td style="text-align:center">${boolIcon(r.is_japanese)}</td>
+      <td style="text-align:center">${boolIcon(r.is_anime_related)}</td>
+      <td style="text-align:center">${boolIcon(r.is_cover)}</td>
+    </tr>
+  `).join('');
+}
+
+// ── SORT ───────────────────────────────────────────────────────────────────
+function sortData(rows, col, asc) {
+  return [...rows].sort((a, b) => {
+    let va = a[col] ?? '';
+    let vb = b[col] ?? '';
+    if (typeof va === 'boolean') va = va ? 1 : 0;
+    if (typeof vb === 'boolean') vb = vb ? 1 : 0;
+    if (va < vb) return asc ? -1 : 1;
+    if (va > vb) return asc ? 1  : -1;
+    return 0;
+  });
+}
+
+// ── FILTER + SORT + RENDER ────────────────────────────────────────────────
+function applyAll() {
+  const q      = document.getElementById('searchInput').value.toLowerCase().trim();
+  const reason = document.getElementById('filterReason').value;
+  const tag    = document.getElementById('filterAnime').value;
+
+  let rows = data;
+
+  if (q) {
+    rows = rows.filter(r =>
+      (r.track_name   || '').toLowerCase().includes(q) ||
+      (r.artist_name  || '').toLowerCase().includes(q) ||
+      (r.album_name   || '').toLowerCase().includes(q)
+    );
+  }
+
+  if (reason) {
+    rows = rows.filter(r => (r.classification_reason || '').includes(reason));
+  }
+
+  if (tag === 'anime')    rows = rows.filter(r => r.is_anime_related);
+  if (tag === 'japanese') rows = rows.filter(r => r.is_japanese && !r.is_anime_related);
+  if (tag === 'cover')    rows = rows.filter(r => r.is_cover);
+
+  rows = sortData(rows, sortCol, sortAsc);
+  render(rows);
+}
+
+// ── SORT CLICK ────────────────────────────────────────────────────────────
+document.querySelectorAll('thead th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortCol === col) { sortAsc = !sortAsc; }
+    else                  { sortCol = col; sortAsc = true; }
+
+    document.querySelectorAll('thead th').forEach(t => {
+      t.classList.remove('sorted-asc','sorted-desc');
+      const arr = t.querySelector('.sort-arrow');
+      if (arr) arr.textContent = '↕';
+    });
+    th.classList.add(sortAsc ? 'sorted-asc' : 'sorted-desc');
+    const arr = th.querySelector('.sort-arrow');
+    if (arr) arr.textContent = sortAsc ? '↑' : '↓';
+
+    applyAll();
+  });
+});
+
+// ── EVENTS ────────────────────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', applyAll);
+document.getElementById('filterReason').addEventListener('change', applyAll);
+document.getElementById('filterAnime').addEventListener('change', applyAll);
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+buildStats();
+// Set default sort visual
+const defaultTh = document.querySelector('thead th[data-col="added_at"]');
+if (defaultTh) {
+  defaultTh.classList.add('sorted-desc');
+  const arr = defaultTh.querySelector('.sort-arrow');
+  if (arr) arr.textContent = '↓';
+}
+applyAll();
+</script>
+</body>
+</html>
